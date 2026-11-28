@@ -53,7 +53,7 @@ exports.handler = async function (event) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: sys }] },
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { temperature: temp, maxOutputTokens: 2048 }
+            generationConfig: { temperature: temp, maxOutputTokens: 2048, temperature: 0.9, topP: 0.95 }
           })
         }
       );
