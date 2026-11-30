@@ -291,7 +291,7 @@
       var temp = nextStyle ? 0.75 : 0.65;
 
       try {
-        var res = await fetch('/.netlify/functions/generate', {
+        var res = await fetch('/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sys: sys, prompt: prompt, temp: temp })
