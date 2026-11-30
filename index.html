@@ -129,7 +129,7 @@
       <div class="modal-step">
         <strong>1. 문체 선택 및 다른 표현 활용</strong><br/>
         • STEP 3 오른쪽 위의 <b>[문체: 개조형(~함)]</b> 버튼을 눌러 `~함` / `~습니다` / `보호자 카톡 안내` 중 선택할 수 있습니다.<br/>
-        • 같은 문체를 유지한 채 문장 구성과 어휘만 새롭게 바꾸고 싶다면 <b>[🔄 다른 표현으로]</b>를 눌러주세요.
+        • 같은 문체를 유지한 채 어휘와 문장 전개만 새롭게 바꾸고 싶다면 <b>[🔄 다른 표현으로]</b>를 눌러주세요.
       </div>
       <div class="modal-step">
         <strong>2. 케어포 열 때 팝업으로 자동 실행 (갤럭시)</strong><br/>
@@ -149,7 +149,9 @@
 
     var currentType = 'weekly';
     var currentStyle = 0;
-    var structureIndex = 0;
+    var angleIndex = 0;
+    var sessionVariants = [];
+    var lastRawMemo = '';
     var recognition = null;
     var isRecording = false;
     var baseText = '';
@@ -157,22 +159,22 @@
 
     var styleLabels = ['문체: 개조형(~함) ▾', '문체: 서술형(~습니다) ▾', '문체: 보호자 안내 ▾'];
     var styleGuides = [
-      '모든 문장의 끝을 반드시 간결한 개조식 종결어미(~함, ~드림, ~보이심, ~취하심, ~도와드림)로 통일하세요.',
-      '모든 문장의 끝을 반드시 정중한 서술형 종결어미(~하였습니다, ~드렸습니다, ~보이셨습니다, ~취하셨습니다)로 통일하세요.',
+      '모든 문장의 끝을 간결한 개조식 종결어미(~함, ~드림, ~보이심, ~취하심, ~도와드림)로 통일하세요.',
+      '모든 문장의 끝을 정중한 서술형 종결어미(~하였습니다, ~드렸습니다, ~보이셨습니다, ~취하셨습니다)로 통일하세요.',
       '보호자에게 카카오톡으로 바로 보낼 수 있도록 따뜻하고 안심이 되는 존댓말 안내 문구(2~3문장)로 작성하세요.'
     ];
 
-    var structureBlueprints = [
-      '[문장 전개 방식 1 - 행동 관찰 → 케어 개입 → 안정 반응 순]: 첫 문장은 어르신이 보이신 구체적인 행동·상태로 시작하고, 두 번째 문장은 곁에서 살피며 안내하거나 도와드린 돌봄 내용, 마지막은 이후 편안하게 일과를 이어가신 반응으로 마무리하세요.',
-      '[문장 전개 방식 2 - 일과 맥락 → 수행 태도 → 컨디션 평가 순]: 첫 문장은 해당 시간대 일과 속에서의 전반적인 컨디션과 표정·태도를 먼저 언급하고, 이어서 세부적인 수행 모습과 특이사항 없이 안정적으로 지내신 경과를 서술하세요.',
-      '[문장 전개 방식 3 - 케어 상호작용 중심 구성]: 어르신의 욕구나 움직임에 맞춰 곁에서 호흡을 맞추고 세심하게 살핀 돌봄 과정을 중심에 두고, 이에 어르신이 편안하게 응하시며 안정된 모습을 유지하신 흐름으로 문장을 짜세요.',
-      '[문장 전개 방식 4 - 핵심 압축·명료한 2문장 구성]: 수식어를 줄이고 첫 문장에 핵심 상황과 대처를 함께 담아 간결하게 시작하고, 두 번째 문장에 이후 안정 상태와 특이사항 유무를 단단하게 정리하세요.'
+    var naturalAngles = [
+      '메모에 적힌 흐름 그대로 어르신의 상태 → 곁에서 살피고 안내한 돌봄 → 이후 반응이 자연스럽게 이어지도록 작성하세요.',
+      '어르신의 컨디션이나 행동에 맞춰 곁에서 세심하게 호흡을 맞추고 도와드린 돌봄 과정과 어르신의 수긍·반응이 돋보이게 어순을 바꿔 작성하세요.',
+      '"전반적으로", "차분하게", "편안히" 같은 부사 수식어를 줄이고, 핵심 사실과 돌봄 내용만 담아 군더더기 없이 담백하고 간결한 2문장으로 정리하세요.',
+      '메모의 핵심 내용은 모두 살리되, 첫 문장의 시작 단어와 문장 연결 방식을 전혀 다른 어휘와 문장 구조로 새롭게 풀어쓰세요.'
     ];
 
     var typeGuides = {
-      weekly: '주간 상태변화 기록지(공단 평가 3-2 기준)용으로 현장 관찰과 직접 제공한 돌봄, 어르신 반응이 드러나게 2~3문장으로 작성하세요.',
+      weekly: '주간 상태변화 기록지(공단 평가 3-2 기준)용으로 현장 관찰과 직접 제공한 돌봄, 어르신 반응이 자연스럽게 드러나게 작성하세요.',
       daily: '일일 급여제공기록지 특이사항란용으로 핵심 사실과 돌봄 반응을 1~2문장으로 간결하게 작성하세요.',
-      bpsd: '행동심리증상(BPSD) 중재 기록용으로 촉발 상황, 안전 확보 및 정서적 안내, 안정화 경과가 드러나게 2~3문장으로 작성하세요.'
+      bpsd: '행동심리증상(BPSD) 중재 기록용으로 촉발 상황, 안전 확보 및 정서적 안내, 안정화 경과가 드러나게 작성하세요.'
     };
 
     function openGuide() { document.getElementById('guideModal').style.display = 'flex'; }
@@ -255,33 +257,30 @@
     function clearInput() {
       document.getElementById('rawInput').value = '';
       document.getElementById('resultOutput').value = '';
-    }
-
-    function extractBannedPhrases(prevText) {
-      var words = prevText.replace(/[.,!?~()]/g, ' ').split(/\s+/);
-      var picked = [];
-      for (var i = 0; i < words.length; i++) {
-        var w = words[i].trim();
-        if (w.length >= 3 && w.indexOf('어르신') === -1 && picked.indexOf(w) === -1) {
-          picked.push(w);
-        }
-        if (picked.length >= 5) break;
-      }
-      return picked;
+      sessionVariants = [];
+      lastRawMemo = '';
     }
 
     async function convertText(isRephrase) {
       var raw = document.getElementById('rawInput').value.trim();
       if (!raw) { showToast('내용을 먼저 입력해 주세요.'); return; }
 
+      var prev = document.getElementById('resultOutput').value.trim();
+      if (raw !== lastRawMemo || !isRephrase) {
+        sessionVariants = [];
+        angleIndex = 0;
+        lastRawMemo = raw;
+      }
+
       if (isRephrase) {
-        structureIndex = (structureIndex + 1) % structureBlueprints.length;
-      } else {
-        structureIndex = 0;
+        if (prev && prev.indexOf('AI가') !== 0 && prev.indexOf('⚠️') !== 0 && sessionVariants.indexOf(prev) === -1) {
+          sessionVariants.push(prev);
+          if (sessionVariants.length > 5) sessionVariants.shift();
+        }
+        angleIndex = (angleIndex + 1) % naturalAngles.length;
       }
 
       var name = document.getElementById('elderName').value.trim();
-      var prev = document.getElementById('resultOutput').value.trim();
       var cBtn = document.getElementById('convertBtn');
       var rBtn = document.getElementById('rephraseBtn');
       cBtn.disabled = true;
@@ -297,21 +296,20 @@
       }, 1000);
 
       var sys = '당신은 주야간보호센터에서 어르신을 직접 돌보는 요양보호사(케어 담당자)입니다. 본인이 직접 관찰하고 케어한 내용을 케어포 전산에 바로 입력할 수 있도록 자연스럽고 전문적인 현장 기록으로 작성하세요. ' +
-        '[1인칭 케어 시점 - "직원이" 단어 절대 금지]: 이 글은 케어를 직접 수행한 본인이 쓰는 기록입니다. 남의 일을 구경하듯 "직원이 ~함", "직원이 부축하여", "직원의 안내로"라고 절대 쓰지 마세요. 작성자 주어("나는/직원이")는 생략하고, "~옆에서 안전하게 부축하여 이동을 도와드림", "~부드럽게 안내해 드림", "~안부를 여쭙고 격려해 드림"처럼 본인이 직접 행한 케어 시점으로 작성하세요. ' +
-        '[억지 설정 금지]: 메모에 없는 특정 음료·음식(차, 보리차, 다과 등)을 제공했다거나 창밖 풍경 감상·산책 같은 구체적 허구 에피소드는 절대 지어내지 마세요. ' +
-        '[상투어 금지]: "소화불량 및 혈당 상승", "~을 예방하기 위해", "~을 방지하기 위해", "면밀히 살폈습니다", "지속적으로 관찰할 계획입니다", "세심한 돌봄과 정서적 지지" 같은 기계적 문구는 쓰지 마세요. 앞뒤 기호(-), 인사말, 마크다운 기호 없이 본문만 출력하세요.';
+        '[1인칭 케어 시점 - "직원이" 절대 금지]: 이 글은 케어를 직접 수행한 본인이 쓰는 기록입니다. 남의 일을 구경하듯 "직원이 ~함", "직원이 부축하여", "직원의 안내로"라고 절대 쓰지 마세요. 작성자 주어는 생략하고 "~옆에서 안전하게 부축하여 이동을 도와드림", "~부드럽게 안내해 드림", "~안부를 여쭙고 격려해 드림"처럼 본인이 직접 케어한 시점으로 작성하세요. ' +
+        '[없는 사실·처치 창작 금지]: 메모에 없는 시간대(오전/오후)를 임의로 나누거나, 메모에 없는 구체적 처치·행위(마사지, 스트레칭, 보리차·다과 제공, 산책 등)를 절대 지어내지 마세요. 입력된 메모 사실 범위 안에서만 자연스럽게 다듬어 쓰세요. ' +
+        '[상투어 금지]: "소화불량 및 혈당 상승", "~을 예방하기 위해", "~을 방지하기 위해", "면밀히 살핌", "세심한 돌봄과 정서적 지지" 같은 기계적 문구는 쓰지 마세요. 앞뒤 기호(-), 인사말, 마크다운 기호 없이 본문만 출력하세요.';
 
       var prompt = '[유형]: ' + typeGuides[currentType] + '\n' +
         '[문체 규칙]: ' + styleGuides[currentStyle] + '\n' +
-        structureBlueprints[structureIndex] + '\n';
+        '[작성 방향]: ' + naturalAngles[angleIndex] + '\n';
       if (name) prompt += '[어르신 성함]: ' + name + '\n';
       prompt += '[메모]: ' + raw;
 
-      if (isRephrase && prev && prev.indexOf('AI가') !== 0 && prev.indexOf('⚠️') !== 0) {
-        var banned = extractBannedPhrases(prev);
-        prompt += '\n[재작성 엄격 규칙]: 직전 문장의 어순과 표현을 그대로 두고 끝말(~함/~습니다)만 바꾸는 것을 절대 금지합니다. 첫 문장의 시작 어절과 문장 뼈대를 완전히 뒤집어 새롭게 작성하세요.';
-        if (banned.length > 0) {
-          prompt += '\n[직전 문장에서 이미 쓴 표현(가급적 다른 유의어로 대체할 것)]: ' + banned.join(', ');
+      if (isRephrase && sessionVariants.length > 0) {
+        prompt += '\n[이미 생성된 문장 목록 - 아래 문장들과 첫 어절, 문장 구조, 핵심 서술어 표현이 겹치지 않도록 어휘와 문장 전개를 완전히 새롭게 바꿔 작성할 것]:\n';
+        for (var i = 0; i < sessionVariants.length; i++) {
+          prompt += (i + 1) + ') ' + sessionVariants[i] + '\n';
         }
       }
 
@@ -330,7 +328,7 @@
         document.getElementById('resultOutput').value = data.text;
         var m = raw.match(/([가-힣]{2,4})\s*어르신/);
         saveHistory(name || (m ? m[1] : '미지정'), data.text);
-        showToast(isRephrase ? '🔄 다른 표현 (' + (structureIndex + 1) + '/4) 완료!' : '✨ 변환 완료!');
+        showToast(isRephrase ? '🔄 다른 표현으로 변경 완료!' : '✨ 변환 완료!');
       } catch (err) {
         document.getElementById('resultOutput').value = '⚠️ 오류: ' + err.message + '\n\n잠시 후 다시 시도해 주세요.';
       } finally {
